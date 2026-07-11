@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastAPI Login/Register</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            margin: 0;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="text"],
+        input[type="password"] {
+            width: calc(100% - 20px); /* Account for padding */
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .section-separator {
+            border-top: 1px solid #eee;
+            margin: 25px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>FastAPI Authenticator</h2>
+
+        <section>
+            <h3>Login</h3>
+            <label for="username">Username:</label>
+            <input type="text" id="username" placeholder="Enter your username">
+            <label for="password">Password:</label>
+            <input type="password" id="password" placeholder="Enter your password">
+            <button id="loginButton">Login</button>
+            <p class="message" id="loginResponseMessage"></p>
+        </section>
+
+        <div class="section-separator"></div>
+
+        <section>
+            <h3>Register New User</h3>
+            <label for="regUsername">New Username:</label>
+            <input type="text" id="regUsername" placeholder="Choose a username">
+            <label for="regPassword">New Password:</label>
+            <input type="password" id="regPassword" placeholder="Choose a password">
+            <button id="registerButton">Register</button>
+            <p class="message" id="registerResponseMessage"></p>
+        </section>
+
+        <div class="section-separator"></div>
+
+        <section>
+            <h3>Access Protected Data</h3>
+            <button id="accessProtectedButton">Get My Profile</button>
+            <p class="message" id="protectedDataMessage"></p>
+        </section>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:8000'; // Your FastAPI backend URL
+
+        // Login elements
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginButton = document.getElementById('loginButton');
+        const loginResponseMessage = document.getElementById('loginResponseMessage');
+
+        // Register elements
+        const regUsernameInput = document.getElementById('regUsername');
+        const regPasswordInput = document.getElementById('regPassword');
+        const registerButton = document.getElementById('registerButton');
+        const registerResponseMessage = document.getElementById('registerResponseMessage');
+
+        // Protected data elements
+        const accessProtectedButton = document.getElementById('accessProtectedButton');
+        const protectedDataMessage = document.getElementById('protectedDataMessage');
+
+        let currentAccessToken = null; // Store the JWT token
+
+        // Helper function to display messages
+        function displayMessage(element, message, type) {
+            element.textContent = message;
+            element.className = `message ${type}`;
+        }
+
+        // --- Login Functionality ---
+        loginButton.addEventListener('click', async () => {
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                displayMessage(loginResponseMessage, "Please enter both username and password.", "error");
+                return;
+            }
+
+            const formData = new URLSearchParams();
+            formData.append('username', username);
+            formData.append('password', password);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/token`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    currentAccessToken = data.access_token;
+                    displayMessage(loginResponseMessage, `Login successful! Token acquired.`, "success");
+                    // Optionally clear password field
+                    passwordInput.value = '';
+                } else {
+                    const errorData = await response.json();
+                    displayMessage(loginResponseMessage, `Login failed: ${errorData.detail || 'Unknown error'}`, "error");
+                    currentAccessToken = null;
+                }
+            } catch (error) {
+                displayMessage(loginResponseMessage, `Network error: ${error.message}`, "error");
+                currentAccessToken = null;
+            }
+        });
+
+        // --- Register Functionality ---
+        registerButton.addEventListener('click', async () => {
+            const username = regUsernameInput.value;
+            const password = regPasswordInput.value;
+
+            if (!username || !password) {
+                displayMessage(registerResponseMessage, "Please enter both username and password.", "error");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayMessage(registerResponseMessage, data.message, "success");
+                    // Optionally clear fields after successful registration
+                    regUsernameInput.value = '';
+                    regPasswordInput.value = '';
+                } else {
+                    const errorData = await response.json();
+                    displayMessage(registerResponseMessage, `Registration failed: ${errorData.detail || 'Unknown error'}`, "error");
+                }
+            } catch (error) {
+                displayMessage(registerResponseMessage, `Network error: ${error.message}`, "error");
+            }
+        });
+
+        // --- Access Protected Data Functionality ---
+        accessProtectedButton.addEventListener('click', async () => {
+            if (!currentAccessToken) {
+                displayMessage(protectedDataMessage, "Please log in first to get an access token.", "error");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/users/me/`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${currentAccessToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayMessage(protectedDataMessage, `Protected Data: ${JSON.stringify(data)}`, "success");
+                } else {
+                    const errorData = await response.json();
+                    displayMessage(protectedDataMessage, `Failed to get protected data: ${errorData.detail || response.statusText}`, "error");
+                }
+            } catch (error) {
+                displayMessage(protectedDataMessage, `Network error: ${error.message}`, "error");
+            }
+        });
+    </script>
+</body>
+</html>
