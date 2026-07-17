@@ -265,25 +265,6 @@ Response Returned
 
 ---
 
-# 📸 Screenshots
-
-## Authentication
-
-*(Insert login page screenshot)*
-
-## User Registration
-
-*(Insert registration screenshot)*
-
-## AI Chat Interface
-
-*(Insert chatbot screenshot)*
-
-## FastAPI Swagger
-
-*(Insert `/docs` screenshot)*
-
----
 
 # ▶️ Installation
 
